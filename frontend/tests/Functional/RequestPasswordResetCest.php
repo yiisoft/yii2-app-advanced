@@ -6,11 +6,14 @@ namespace frontend\tests\Functional;
 
 use common\fixtures\UserFixture;
 use frontend\tests\Support\FunctionalTester;
+use yii\base\Event;
+use yii\helpers\Url;
+use yii\mail\BaseMailer;
+use yii\mail\MailEvent;
 
 final class RequestPasswordResetCest
 {
     protected string $formId = '#request-password-reset-form';
-    protected string $successMessage = 'If an account with this email address exists, you will receive an email with further instructions.';
 
     public function _fixtures(): array
     {
@@ -51,20 +54,55 @@ final class RequestPasswordResetCest
         $I->submitForm($this->formId, $this->formParams('wrong@email.com'));
         $I->dontSeeEmailIsSent();
         $I->dontSee('There is no user with this email address.');
-        $I->see($this->successMessage);
+        $this->seeConfirmation($I);
     }
 
     public function checkInactiveUserEmail(FunctionalTester $I): void
     {
         $I->submitForm($this->formId, $this->formParams('test@mail.com'));
         $I->dontSeeEmailIsSent();
-        $I->see($this->successMessage);
+        $this->seeConfirmation($I);
     }
 
     public function checkSendSuccessfully(FunctionalTester $I): void
     {
         $I->submitForm($this->formId, $this->formParams('test2@mail.com'));
         $I->seeEmailIsSent();
-        $I->see($this->successMessage);
+        $this->seeConfirmation($I);
+    }
+
+    public function checkDeletedAccount(FunctionalTester $I): void
+    {
+        $I->submitForm($this->formId, $this->formParams('nicolas.dianna@hotmail.com'));
+        $I->dontSeeEmailIsSent();
+        $this->seeConfirmation($I);
+    }
+
+    public function checkDeliveryFailure(FunctionalTester $I): void
+    {
+        $handler = static function (MailEvent $event): void {
+            $event->isValid = false;
+        };
+        Event::on(BaseMailer::class, BaseMailer::EVENT_BEFORE_SEND, $handler);
+        try {
+            $I->submitForm($this->formId, $this->formParams('test2@mail.com'));
+        } finally {
+            Event::off(BaseMailer::class, BaseMailer::EVENT_BEFORE_SEND, $handler);
+        }
+
+        $I->dontSeeEmailIsSent();
+        $this->seeConfirmation($I);
+    }
+
+    private function seeConfirmation(FunctionalTester $I): void
+    {
+        $I->seeCurrentUrlEquals(Url::to(['site/check-email']));
+        $I->see('Check your email', 'h1');
+        $I->see('active account, look for an email with a password reset link.');
+        $I->see('spam folder');
+        $I->seeLink('Sign in', Url::to(['site/login']));
+        $I->seeLink('Request a verification email');
+        $I->click('try again');
+        $I->seeElement($this->formId);
     }
 }

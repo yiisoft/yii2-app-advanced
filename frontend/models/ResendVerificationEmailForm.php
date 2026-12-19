@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace frontend\models;
 
 use common\models\User;
+use Yii;
 use yii\base\Model;
 use yii\mail\MailerInterface;
 
@@ -46,7 +47,7 @@ class ResendVerificationEmailForm extends Model
             return false;
         }
 
-        return $mailer
+        $sent = $mailer
             ->compose(
                 ['html' => 'emailVerify-html', 'text' => 'emailVerify-text'],
                 ['user' => $user],
@@ -55,5 +56,11 @@ class ResendVerificationEmailForm extends Model
             ->setTo($this->email)
             ->setSubject('Account registration at ' . $appName)
             ->send();
+
+        if (!$sent) {
+            Yii::error('Could not send the recovery email.', __METHOD__);
+        }
+
+        return $sent;
     }
 }

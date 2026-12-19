@@ -40,7 +40,7 @@ $labelOptions = ['class' => 'form-label fw-semibold small'];
                             Verify Your<br>Email
                         </h2>
                         <p class="opacity-75 mb-0 login-brand-text">
-                            We will send a new verification email to confirm your account.
+                            Request another email to confirm your account.
                         </p>
                     </div>
                 </div>
@@ -61,7 +61,7 @@ $labelOptions = ['class' => 'form-label fw-semibold small'];
                             ) ?>
                         </div>
                         <h1 class="h3 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
-                        <p class="text-body-secondary small">Enter your email to receive a new verification link</p>
+                        <p class="text-body-secondary small">Enter the email address you used to sign up.</p>
                     </div>
 
                     <?php $form = ActiveForm::begin(['id' => 'resend-verification-email-form']); ?>
