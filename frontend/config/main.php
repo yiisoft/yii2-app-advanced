@@ -33,6 +33,11 @@ return [
                 [
                     'class' => \yii\log\FileTarget::class,
                     'levels' => ['error', 'warning'],
+                    'maskVars' => [
+                        ...get_class_vars(\yii\log\Target::class)['maskVars'],
+                        '_POST.PasswordResetRequestForm.email',
+                        '_POST.ResendVerificationEmailForm.email',
+                    ],
                 ],
             ],
         ],

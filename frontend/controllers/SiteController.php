@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace frontend\controllers;
 
 use common\models\LoginForm;
+use Exception;
 use frontend\models\ContactForm;
 use frontend\models\PasswordResetRequestForm;
 use frontend\models\ResendVerificationEmailForm;
@@ -205,19 +206,9 @@ class SiteController extends Controller
         $model = new PasswordResetRequestForm();
 
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-            $sent = $model->sendEmail(
-                $this->mailer,
-                Yii::$app->params['supportEmail'],
-                Yii::$app->name,
-            );
+            $this->scheduleRecoveryEmail($model);
 
-            if ($sent) {
-                Yii::$app->session->setFlash('success', 'Check your email for further instructions.');
-
-                return $this->goHome();
-            }
-
-            Yii::$app->session->setFlash('error', 'Sorry, we are unable to reset password for the provided email address.');
+            return $this->redirect(['check-email']);
         }
 
         return $this->render('requestPasswordResetToken', [
@@ -285,22 +276,49 @@ class SiteController extends Controller
         $model = new ResendVerificationEmailForm();
 
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-            $sent = $model->sendEmail(
-                $this->mailer,
-                Yii::$app->params['supportEmail'],
-                Yii::$app->name,
-            );
+            $this->scheduleRecoveryEmail($model);
 
-            if ($sent) {
-                Yii::$app->session->setFlash('success', 'Check your email for further instructions.');
-                return $this->goHome();
-            }
-
-            Yii::$app->session->setFlash('error', 'Sorry, we are unable to resend verification email for the provided email address.');
+            return $this->redirect(['check-email', 'verification' => 1]);
         }
 
         return $this->render('resendVerificationEmail', [
             'model' => $model,
         ]);
+    }
+
+    public function actionCheckEmail(bool $verification = false): string
+    {
+        return $this->render('checkEmail', ['verification' => $verification]);
+    }
+
+    private function scheduleRecoveryEmail(PasswordResetRequestForm|ResendVerificationEmailForm $model): void
+    {
+        if (!function_exists('fastcgi_finish_request')) {
+            // Other servers may buffer the response. Use a queue to isolate delivery time there.
+            $this->sendRecoveryEmail($model);
+            return;
+        }
+
+        Yii::$app->response->on(Response::EVENT_AFTER_SEND, function () use ($model): void {
+            // Release the session lock so the browser can follow the redirect immediately.
+            Yii::$app->session->close();
+            fastcgi_finish_request();
+            $this->sendRecoveryEmail($model);
+        });
+    }
+
+    private function sendRecoveryEmail(PasswordResetRequestForm|ResendVerificationEmailForm $model): void
+    {
+        // Keep the response independent of account eligibility and delivery failures.
+        try {
+            $model->sendEmail(
+                $this->mailer,
+                Yii::$app->params['supportEmail'],
+                Yii::$app->name,
+            );
+        } catch (Exception $e) {
+            // Transport exceptions can contain email addresses or recovery links.
+            Yii::error('Could not process ' . $model::class . ' (' . $e::class . ').', __METHOD__);
+        }
     }
 }

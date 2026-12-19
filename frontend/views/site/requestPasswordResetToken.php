@@ -40,7 +40,7 @@ $labelOptions = ['class' => 'form-label fw-semibold small'];
                             Forgot Your<br>Password?
                         </h2>
                         <p class="opacity-75 mb-0 login-brand-text">
-                            No worries. Enter your email and we will send you a reset link.
+                            Enter the email address you used to sign up.
                         </p>
                     </div>
                 </div>
@@ -61,7 +61,7 @@ $labelOptions = ['class' => 'form-label fw-semibold small'];
                             ) ?>
                         </div>
                         <h1 class="h3 fw-bold mb-1"><?= Html::encode($this->title) ?></h1>
-                        <p class="text-body-secondary small">A link to reset your password will be sent to your email</p>
+                        <p class="text-body-secondary small">Request a password reset link for an active account.</p>
                     </div>
 
                     <?php $form = ActiveForm::begin(['id' => 'request-password-reset-form']); ?>

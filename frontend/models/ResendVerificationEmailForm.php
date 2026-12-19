@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace frontend\models;
 
 use common\models\User;
+use Yii;
 use yii\base\Model;
 use yii\mail\MailerInterface;
 
@@ -20,16 +21,14 @@ class ResendVerificationEmailForm extends Model
             ['email', 'trim'],
             ['email', 'required'],
             ['email', 'email'],
-            ['email', 'exist',
-                'targetClass' => User::class,
-                'filter' => ['status' => User::STATUS_INACTIVE],
-                'message' => 'There is no user with this email address.',
-            ],
         ];
     }
 
     /**
      * Sends confirmation email to user.
+     *
+     * Nothing is sent when there is no unverified user with this email address. The result must not be shown to the
+     * visitor, so that the form does not reveal which email addresses are registered.
      *
      * @param MailerInterface $mailer the mailer component.
      * @param string $supportEmail the support email address.
@@ -48,7 +47,7 @@ class ResendVerificationEmailForm extends Model
             return false;
         }
 
-        return $mailer
+        $sent = $mailer
             ->compose(
                 ['html' => 'emailVerify-html', 'text' => 'emailVerify-text'],
                 ['user' => $user],
@@ -57,5 +56,11 @@ class ResendVerificationEmailForm extends Model
             ->setTo($this->email)
             ->setSubject('Account registration at ' . $appName)
             ->send();
+
+        if (!$sent) {
+            Yii::error('Could not send the recovery email.', __METHOD__);
+        }
+
+        return $sent;
     }
 }
