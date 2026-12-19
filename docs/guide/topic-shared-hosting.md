@@ -74,33 +74,39 @@ $config = yii\helpers\ArrayHelper::merge(
 (new yii\web\Application($config))->run();
 ```
 
-There is no need to change `common/config/bootstrap.php`: the `@frontend` and `@backend` aliases point to the
-application directories, not to their webroots. The `@webroot` and `@web` aliases, as well as the request base URL,
+Leave `common/config/bootstrap.php` unchanged. Yii uses `@frontend` and `@backend` to locate application
+classes such as `backend\controllers\SiteController`. Only the webroots moved, so these aliases must
+still point to `frontend` and `backend`.
+
+The `@webroot` and `@web` aliases, as well as the request base URL,
 are detected from the location of the entry script, so the backend will get `/admin` as its base URL automatically.
 
 ### Configure the webserver
 
-If your webserver is Apache, add an `.htaccess` file to `www`:
+To use pretty URLs on Apache, put the following rules in `www/.htaccess`. They handle both applications,
+so you don't need a second `.htaccess` file in `www/admin`.
 
 ```apache
-Options +FollowSymLinks
-IndexIgnore */*
+RewriteEngine On
 
-RewriteEngine on
+# Let Apache serve existing files and directories.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
 
-# if a directory or a file exists, use it directly
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-
-# otherwise forward it to index.php
-RewriteRule . index.php
+# Send /admin/site/login to the backend and /site/login to the frontend.
+RewriteRule ^admin/ admin/index.php [L]
+RewriteRule ^ index.php [L]
 ```
 
-Put a copy of the same file into `www/admin`. The rules of `www/admin/.htaccess` replace the ones of `www/.htaccess`
-for all requests under `/admin`, so these requests are forwarded to `www/admin/index.php`. Without this file
-backend URLs such as `/admin/site/login` would be handled by the frontend.
+Apache must use `index.php` as a directory index for `/` and `/admin/`. Ask your host to enable
+`mod_rewrite`, allow rewrite directives in `.htaccess` (e.g. `AllowOverride FileInfo`) and enable
+`FollowSymLinks` or `SymLinksIfOwnerMatch` if needed. Adding `Options` or `IndexIgnore` to `.htaccess`
+can cause an HTTP 500 error on hosts that restrict these directives.
 
-If you want to hide the entry script from URLs, enable pretty URLs in both applications:
+If your host doesn't support rewriting, omit these rules and keep the default URLs, e.g. `/admin/index.php?r=site/login`.
+Otherwise, to hide `index.php`, enable the following component under `components` in both
+`frontend/config/main.php` and `backend/config/main.php`:
 
 ```php
 'urlManager' => [
@@ -114,9 +120,10 @@ If you want to hide the entry script from URLs, enable pretty URLs in both appli
 `init` copies environment files into `frontend/web` and `backend/web` and makes `frontend/web/assets` and
 `backend/web/assets` writable. If you are going to run it on the server after changing the structure, update it as well:
 
-- move `environments/*/frontend/web/*` to `environments/*/www/` and `environments/*/backend/web/*`
-  to `environments/*/www/admin/`, adjusting the paths in the entry scripts as shown above;
-- in `environments/index.php` replace `frontend/web/assets` with `www/assets` and `backend/web/assets`
+- Move `environments/*/frontend/web/*` to `environments/*/www/` and `environments/*/backend/web/*`
+  to `environments/*/www/admin/`. Adjust the paths as shown above in each entry script, including
+  `index-test.php` in development. Keep each script’s original `YII_DEBUG` and `YII_ENV` values and config files.
+- In `environments/index.php` replace `frontend/web/assets` with `www/assets` and `backend/web/assets`
   with `www/admin/assets` in the `setWritable` lists.
 
 ### Adjust sessions and cookies
