@@ -206,7 +206,7 @@ class SiteController extends Controller
         $model = new PasswordResetRequestForm();
 
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-            $this->sendRecoveryEmail($model);
+            $this->scheduleRecoveryEmail($model);
 
             return $this->redirect(['check-email']);
         }
@@ -276,7 +276,7 @@ class SiteController extends Controller
         $model = new ResendVerificationEmailForm();
 
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
-            $this->sendRecoveryEmail($model);
+            $this->scheduleRecoveryEmail($model);
 
             return $this->redirect(['check-email', 'verification' => 1]);
         }
@@ -289,6 +289,22 @@ class SiteController extends Controller
     public function actionCheckEmail(bool $verification = false): string
     {
         return $this->render('checkEmail', ['verification' => $verification]);
+    }
+
+    private function scheduleRecoveryEmail(PasswordResetRequestForm|ResendVerificationEmailForm $model): void
+    {
+        if (!function_exists('fastcgi_finish_request')) {
+            // Other servers may buffer the response. Use a queue to isolate delivery time there.
+            $this->sendRecoveryEmail($model);
+            return;
+        }
+
+        Yii::$app->response->on(Response::EVENT_AFTER_SEND, function () use ($model): void {
+            // Release the session lock so the browser can follow the redirect immediately.
+            Yii::$app->session->close();
+            fastcgi_finish_request();
+            $this->sendRecoveryEmail($model);
+        });
     }
 
     private function sendRecoveryEmail(PasswordResetRequestForm|ResendVerificationEmailForm $model): void

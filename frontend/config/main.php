@@ -34,9 +34,7 @@ return [
                     'class' => \yii\log\FileTarget::class,
                     'levels' => ['error', 'warning'],
                     'maskVars' => [
-                        '_SERVER.HTTP_AUTHORIZATION',
-                        '_SERVER.PHP_AUTH_USER',
-                        '_SERVER.PHP_AUTH_PW',
+                        ...get_class_vars(\yii\log\Target::class)['maskVars'],
                         '_POST.PasswordResetRequestForm.email',
                         '_POST.ResendVerificationEmailForm.email',
                     ],
