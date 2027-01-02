@@ -26,18 +26,18 @@ final class ResendVerificationEmailFormTest extends Unit
         );
     }
 
-    public function testWrongEmailAddress(): void
+    public function testUnknownEmailAddress(): void
     {
         $model = new ResendVerificationEmailForm();
 
         $model->attributes = ['email' => 'aaa@bbb.cc'];
 
         verify($model->validate())
-            ->false();
-        verify($model->hasErrors())
             ->true();
-        verify($model->getFirstError('email'))
-            ->equals('There is no user with this email address.');
+        verify($model->sendEmail(Yii::$app->mailer, Yii::$app->params['supportEmail'], Yii::$app->name))
+            ->false();
+
+        $this->tester->dontSeeEmailIsSent();
     }
 
     public function testEmptyEmailAddress(): void
@@ -61,11 +61,11 @@ final class ResendVerificationEmailFormTest extends Unit
         $model->attributes = ['email' => 'test2@mail.com'];
 
         verify($model->validate())
-            ->false();
-        verify($model->hasErrors())
             ->true();
-        verify($model->getFirstError('email'))
-            ->equals('There is no user with this email address.');
+        verify($model->sendEmail(Yii::$app->mailer, Yii::$app->params['supportEmail'], Yii::$app->name))
+            ->false();
+
+        $this->tester->dontSeeEmailIsSent();
     }
 
     public function testSuccessfullyResend(): void

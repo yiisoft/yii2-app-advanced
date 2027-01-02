@@ -27,7 +27,17 @@ final class PasswordResetRequestFormTest extends Unit
         );
     }
 
-    public function testSendMessageWithWrongEmailAddress(): void
+    public function testValidateDoesNotRevealUnknownEmail(): void
+    {
+        $model = new PasswordResetRequestForm();
+
+        $model->email = 'not-existing-email@example.com';
+
+        verify($model->validate())
+            ->true();
+    }
+
+    public function testDoesNotSendToUnknownEmailAddress(): void
     {
         $model = new PasswordResetRequestForm();
 
