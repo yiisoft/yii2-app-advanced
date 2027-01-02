@@ -7,7 +7,7 @@ namespace frontend\tests\Functional;
 use common\fixtures\UserFixture;
 use common\models\User;
 use frontend\tests\Support\FunctionalTester;
-use RuntimeException;
+use TypeError;
 use yii\base\Event;
 use yii\helpers\Url;
 use yii\mail\BaseMailer;
@@ -57,7 +57,7 @@ final class ResendVerificationEmailCest
         $I->seeValidationError('Email is not a valid email address.');
     }
 
-    public function checkWrongEmail(FunctionalTester $I): void
+    public function checkUnknownEmail(FunctionalTester $I): void
     {
         $I->submitForm($this->formId, $this->formParams('wrong@email.com'));
         $I->dontSeeEmailIsSent();
@@ -98,7 +98,7 @@ final class ResendVerificationEmailCest
     public function checkDeliveryFailure(FunctionalTester $I): void
     {
         $handler = static function (MailEvent $event): void {
-            throw new RuntimeException('Delivery failed.');
+            throw new TypeError('Delivery failed.');
         };
         Event::on(BaseMailer::class, BaseMailer::EVENT_BEFORE_SEND, $handler);
         try {

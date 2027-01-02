@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace frontend\controllers;
 
 use common\models\LoginForm;
-use Exception;
 use frontend\models\ContactForm;
 use frontend\models\PasswordResetRequestForm;
 use frontend\models\ResendVerificationEmailForm;
 use frontend\models\ResetPasswordForm;
 use frontend\models\SignupForm;
 use frontend\models\VerifyEmailForm;
+use Throwable;
 use Yii;
 use yii\base\InvalidArgumentException;
 use yii\captcha\CaptchaAction;
@@ -294,7 +294,7 @@ class SiteController extends Controller
     private function scheduleRecoveryEmail(PasswordResetRequestForm|ResendVerificationEmailForm $model): void
     {
         if (!function_exists('fastcgi_finish_request')) {
-            // Other servers may buffer the response. Use a queue to isolate delivery time there.
+            // Delivery time can reveal account eligibility here. Queue every valid request to avoid this.
             $this->sendRecoveryEmail($model);
             return;
         }
@@ -316,7 +316,7 @@ class SiteController extends Controller
                 Yii::$app->params['supportEmail'],
                 Yii::$app->name,
             );
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             // Transport exceptions can contain email addresses or recovery links.
             Yii::error('Could not process ' . $model::class . ' (' . $e::class . ').', __METHOD__);
         }

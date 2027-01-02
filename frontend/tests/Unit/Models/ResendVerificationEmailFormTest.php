@@ -26,7 +26,7 @@ final class ResendVerificationEmailFormTest extends Unit
         );
     }
 
-    public function testWrongEmailAddress(): void
+    public function testUnknownEmailAddress(): void
     {
         $model = new ResendVerificationEmailForm();
 
